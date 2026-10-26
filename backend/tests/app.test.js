@@ -18,6 +18,16 @@ describe('app', () => {
     expect(res.body).toEqual({ message: 'Not found' });
   });
 
+  test('GET /api-docs serves Swagger UI with the spec from openapi.yaml', async () => {
+    const page = await request(app).get('/api-docs/');
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('swagger-ui');
+
+    const spec = await request(app).get('/api-docs/openapi.yaml');
+    expect(spec.status).toBe(200);
+    expect(spec.text).toContain('title: Harmoniq API');
+  });
+
   test('malformed JSON body returns 400 with a message', async () => {
     const res = await request(app)
       .post('/api/health')

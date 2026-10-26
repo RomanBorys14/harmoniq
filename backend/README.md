@@ -1,6 +1,6 @@
 # Harmoniq — Backend
 
-REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.yaml`](./openapi.yaml) (OpenAPI 3). Після деплою той самий файл буде доступний як Swagger UI на `/api-docs`.
+REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.yaml`](./openapi.yaml) (OpenAPI 3). Сервер віддає його як Swagger UI на `/api-docs`.
 
 ## Схема бази даних (MongoDB)
 

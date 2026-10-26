@@ -10,8 +10,8 @@ info:
 
     Рішення, яких немає в ТЗ, описані в `backend/README.md`.
 servers:
-  - url: http://localhost:3000
-    description: Локальний сервер
+  - url: /
+    description: Сервер, з якого відкрито /api-docs
 
 tags:
   - name: Health

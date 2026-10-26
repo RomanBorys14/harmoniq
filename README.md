@@ -125,19 +125,23 @@ npm test               # Jest + Supertest; MongoDB не потрібна — т�
 
 ## API Documentation
 
-Документація API буде доступна за окремим маршрутом розгорнутого backend.
-
-Контракт API — [`backend/openapi.yaml`](./backend/openapi.yaml). Схема бази даних і прийняті рішення — [`backend/README.md`](./backend/README.md).
+Swagger UI будується з [`backend/openapi.yaml`](./backend/openapi.yaml) і доступний на `/api-docs` (локально — `http://localhost:3000/api-docs`). Схема бази даних і прийняті рішення — [`backend/README.md`](./backend/README.md).
 
 **API Documentation:** `TBD`
 
 ## Deployment
 
-Після завершення розгортання посилання буде додано сюди.
-
 **Live application:** `TBD`
 
 **Backend:** `TBD`
+
+### Backend на Render
+
+Web Service з цього репозиторію: Root Directory `backend`, Build `npm ci`, Start `npm start`, Health Check Path `/api/health`.
+
+Змінні середовища задаються в Render (Environment), не в репозиторії: `NODE_ENV=production` (вмикає cookie `SameSite=None; Secure`), `MONGODB_URL` (MongoDB Atlas), `JWT_SECRET`, `FRONTEND_URL` (точний origin frontend, без `/` в кінці — інакше CORS не пропустить cookie), `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. `PORT` Render задає сам. В Atlas у Network Access дозволено `0.0.0.0/0`, бо безкоштовний Render не має статичної IP.
+
+Безкоштовний інстанс засинає без запитів, тому перший запит після паузи триває до хвилини.
 
 ## Git Workflow
 
