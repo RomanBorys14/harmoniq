@@ -32,14 +32,18 @@ describe('POST /api/auth/register', () => {
     expect(res.headers['set-cookie'][0]).toMatch(/^token=.+; .*HttpOnly/);
   });
 
-  test('uploads the avatar to Cloudinary and stores its URL', async () => {
+  test.each([
+    ['PNG', png],
+    ['JPEG', Buffer.from('ffd8ffe000104a464946', 'hex')],
+    ['WebP', Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ', 'latin1')],
+  ])('uploads a %s avatar to Cloudinary and stores its URL', async (_, file) => {
     uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/avatar.png');
 
-    const res = await register().attach('avatar', png, 'a.png');
+    const res = await register().attach('avatar', file, 'avatar');
 
     expect(res.status).toBe(201);
     expect(res.body.avatarUrl).toBe('https://res.cloudinary.com/demo/avatar.png');
-    expect(uploadImage).toHaveBeenCalledWith(png);
+    expect(uploadImage).toHaveBeenCalledWith(file);
   });
 
   test('duplicate email (any case) → 409, nothing uploaded', async () => {
@@ -55,6 +59,7 @@ describe('POST /api/auth/register', () => {
   test.each([
     ['larger than 1 MB', Buffer.alloc(1024 * 1024 + 1), 'big.png'],
     ['not an image', Buffer.from('hello'), 'notes.txt'],
+    ['a non-image named .png', Buffer.from('hello'), 'fake.png'],
   ])('avatar %s → 400 on the avatar field', async (_, file, filename) => {
     const res = await register().attach('avatar', file, filename);
 
@@ -158,10 +163,10 @@ describe('token cookie in production', () => {
   afterEach(() => (process.env.NODE_ENV = 'test'));
 
   test('is SameSite=None; Secure so it crosses from Vercel to Render, and logout clears it the same way', async () => {
-    const login = await register();
+    const registered = await register();
     const logout = await request(app).post('/api/auth/logout');
 
-    for (const res of [login, logout]) {
+    for (const res of [registered, logout]) {
       expect(res.headers['set-cookie'][0]).toMatch(/HttpOnly/);
       expect(res.headers['set-cookie'][0]).toMatch(/Secure/);
       expect(res.headers['set-cookie'][0]).toMatch(/SameSite=None/);
