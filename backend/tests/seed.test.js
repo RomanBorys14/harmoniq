@@ -7,7 +7,7 @@ useTestDB();
 describe('seed', () => {
   test('fills an empty database with ≥20 authors and ≥30 articles', async () => {
     await seed();
-    expect(await User.countDocuments()).toBeGreaterThanOrEqual(20);
+    expect(await User.countDocuments({ articlesCount: { $gte: 1 } })).toBeGreaterThanOrEqual(20);
     expect(await Article.countDocuments()).toBeGreaterThanOrEqual(30);
   });
 
@@ -24,6 +24,13 @@ describe('seed', () => {
       expect(article.bookmarksCount).toBe(savers.length);
     }
     expect(articles.some((a) => a.bookmarksCount > 0)).toBe(true);
+  });
+
+  test('leaves the database empty when it fails halfway, so it can be rerun', async () => {
+    jest.spyOn(Article, 'create').mockRejectedValueOnce(new Error('boom'));
+    await expect(seed()).rejects.toThrow('boom');
+    expect(await User.countDocuments()).toBe(0);
+    expect(await Article.countDocuments()).toBe(0);
   });
 
   test('refuses to run on a database that already has users', async () => {

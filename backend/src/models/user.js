@@ -5,7 +5,7 @@ const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 32 },
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 64, unique: true },
-    password: { type: String, required: true },
+    password: { type: String, required: true, select: false },
     avatarUrl: { type: String, default: null },
     articlesCount: { type: Number, default: 0, min: 0 },
     savedArticles: [{ type: Schema.Types.ObjectId, ref: 'Article' }],

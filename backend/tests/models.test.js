@@ -25,6 +25,12 @@ describe('User', () => {
     });
   });
 
+  test('does not load the password unless asked for it', async () => {
+    const { _id } = await User.create(data);
+    expect(await User.findById(_id).lean()).not.toHaveProperty('password');
+    expect(await User.findById(_id).select('+password').lean()).toHaveProperty('password');
+  });
+
   test('rejects a duplicate email', async () => {
     await User.init(); // wait for the unique index to be built
     await User.create(data);
@@ -56,7 +62,8 @@ describe('Article', () => {
     ['title', 'ab'],
     ['text', 'a'.repeat(99)],
     ['date', '26.10.2026'],
-  ])('rejects invalid %s', async (field, value) => {
+    ['date', '2026-02-30'],
+  ])('rejects invalid %s %#', async (field, value) => {
     const owner = await User.create(data);
     await expect(Article.create({ ...article(owner._id), [field]: value })).rejects.toThrow(field);
   });

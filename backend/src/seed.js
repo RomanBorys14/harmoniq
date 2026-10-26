@@ -14,6 +14,16 @@ const seed = async () => {
   }
   faker.seed(42);
 
+  try {
+    return await fill();
+  } catch (err) {
+    // The database was empty before, so undo everything to keep the seed rerunnable.
+    await Promise.all([User.deleteMany({}), Article.deleteMany({})]);
+    throw err;
+  }
+};
+
+const fill = async () => {
   const users = await User.create(
     Array.from({ length: USERS }, (_, i) => ({
       name: faker.person.firstName(),
@@ -23,13 +33,14 @@ const seed = async () => {
     })),
   );
 
-  const articles = Array.from({ length: ARTICLES }, () => ({
+  const articles = Array.from({ length: ARTICLES }, (_, i) => ({
     _id: new mongoose.Types.ObjectId(),
     title: faker.lorem.sentence({ min: 2, max: 5 }).slice(0, 48),
     text: faker.lorem.paragraphs({ min: 2, max: 6 }, '\n').slice(0, 4000),
     img: faker.image.urlPicsumPhotos({ width: 800, height: 600, blur: 0, grayscale: false }),
     date: faker.date.past({ years: 1 }).toISOString().slice(0, 10),
-    owner: faker.helpers.arrayElement(users)._id,
+    // Every user gets one article, the rest go to random authors.
+    owner: (users[i] ?? faker.helpers.arrayElement(users))._id,
     bookmarksCount: 0,
   }));
 
