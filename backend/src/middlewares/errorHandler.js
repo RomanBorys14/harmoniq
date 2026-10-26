@@ -6,7 +6,7 @@ const errorHandler = (err, req, res, next) => {
     console.error(err);
     return res.status(500).json({ message: 'Internal server error' });
   }
-  res.status(status).json({ message: err.message });
+  res.status(status).json({ message: err.message, errors: err.errors });
 };
 
 module.exports = errorHandler;
