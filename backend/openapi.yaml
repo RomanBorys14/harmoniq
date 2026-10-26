@@ -140,7 +140,7 @@ paths:
           description: Cookie очищено
           headers:
             Set-Cookie:
-              description: '`token=; Max-Age=0`'
+              description: '`token=; Expires=Thu, 01 Jan 1970 00:00:00 GMT` з тими самими прапорцями, що й при встановленні'
               schema:
                 type: string
         '500':
