@@ -1,0 +1,28 @@
+const Joi = require('joi');
+
+const email = Joi.string().trim().lowercase().email().max(64).required();
+const password = Joi.string().min(8).max(64).required();
+
+// YYYY-MM-DD that is also a real calendar day (rejects 2026-02-30).
+const date = Joi.string()
+  .pattern(/^\d{4}-\d{2}-\d{2}$/)
+  .custom((value, helpers) =>
+    new Date(value).toJSON()?.slice(0, 10) === value ? value : helpers.error('any.invalid'),
+  )
+  .required();
+
+const registerSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(32).required(),
+  email,
+  password,
+});
+
+const loginSchema = Joi.object({ email, password });
+
+const createArticleSchema = Joi.object({
+  title: Joi.string().trim().min(3).max(48).required(),
+  text: Joi.string().trim().min(100).max(4000).required(),
+  date,
+});
+
+module.exports = { registerSchema, loginSchema, createArticleSchema };
