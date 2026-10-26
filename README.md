@@ -94,21 +94,30 @@ npm install
 npm run dev
 ```
 
-### Backend
+### Backend — локальний запуск
+
+Потрібен Node.js 22.9+ і MongoDB (локальна або Atlas).
 
 ```bash
 cd backend
 npm install
-npm run dev
+cp .env.example .env   # заповнити MONGODB_URL, FRONTEND_URL (напр. http://localhost:5173) тощо
+npm run dev            # перезапускається при змінах у файлах
 ```
 
-Необхідні змінні середовища будуть описані у `.env.example`.
+Сервер стартує лише після підключення до MongoDB. Перевірка: `GET http://localhost:3000/api/health` → `200 { "status": "ok" }`.
+
+```bash
+npm test               # Jest + Supertest; MongoDB не потрібна — тести піднімають mongodb-memory-server
+```
+
+Перший запуск `npm test` завантажує бінарник MongoDB (~100 МБ), тому триває довше. Прапорець `--experimental-vm-modules` у скрипті `test` потрібен: драйвер MongoDB 7 робить `import('os')`, і без прапорця в Jest підключення до бази зависає.
 
 > Файл `.env` не додається до Git-репозиторію.
 
 ## Environment Variables
 
-Для локального запуску необхідно створити `.env` на основі `.env.example`.
+Для локального запуску необхідно створити `backend/.env` на основі [`backend/.env.example`](./backend/.env.example).
 
 Секретні значення та ключі доступу не зберігаються у репозиторії.
 
