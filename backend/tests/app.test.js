@@ -41,4 +41,17 @@ describe('errorHandler', () => {
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ message: 'Internal server error' });
   });
+
+  test('error with a non-error status is treated as 500', async () => {
+    const app = express()
+      .get('/boom', () => {
+        throw Object.assign(new Error('weird'), { status: 200 });
+      })
+      .use(errorHandler);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await request(app).get('/boom');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: 'Internal server error' });
+  });
 });
