@@ -1,6 +1,6 @@
 # Harmoniq — Backend
 
-REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.yaml`](./openapi.yaml) (OpenAPI 3). Після деплою той самий файл буде доступний як Swagger UI на `/api-docs`.
+REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.yaml`](./openapi.yaml) (OpenAPI 3). Сервер віддає його як Swagger UI на `/api-docs`.
 
 ## Схема бази даних (MongoDB)
 
@@ -48,7 +48,7 @@ erDiagram
 ТЗ дозволяє команді вирішувати неоднозначні місця самостійно і фіксувати рішення в README (с. 10).
 
 1. **Токен — тільки в `httpOnly` cookie `token`.** Backend-частина ТЗ вимагає cookie, frontend-частина згадує `localStorage`. Обираємо cookie: JavaScript не має доступу до токена. Frontend не зберігає токен, а при старті викликає `GET /api/users/me`, щоб відновити сесію. JWT живе 7 днів, refresh-токенів немає.
-2. **Cookie між Vercel і Render.** Frontend і backend на різних доменах, тому cookie — `SameSite=None; Secure`, а CORS дозволяє тільки `FRONTEND_URL` з `credentials: true`. Якщо браузер блокує сторонні cookie, проксіюємо `/api` через rewrites Vercel, щоб запити йшли з того самого домену.
+2. **Cookie між Vercel і Render.** Frontend і backend на різних доменах, тому cookie — `SameSite=None; Secure`, а CORS дозволяє тільки `FRONTEND_URL` з `credentials: true`. Якщо браузер блокує сторонні cookie, проксіюємо `/api` через rewrites Vercel, щоб запити йшли з того самого домену. Перевірено на Render: login/register ставить `token` з `HttpOnly; Secure; SameSite=None`, CORS відповідає `Access-Control-Allow-Credentials: true`, `GET /api/users/me` з цим cookie → `200`. Перевірку з браузера з Vercel зробимо після деплою frontend.
 3. **Пагінація.** `?page=1&perPage=12` → `{ data, page, perPage, totalItems, totalPages, hasNextPage }`. `totalItems` — для «N articles», `hasNextPage` — для LoadMoreBtn. Статті — 12 на сторінку, автори — 20 (`perPage` до 50).
 4. **«Popular» і «All».** `type=popular` — за кількістю збережень у закладки (`bookmarksCount`), при рівності — новіші вище. `type=all` — від нових до старих.
 5. **Автори.** `GET /api/users` завжди сортує за кількістю статей. CreatorsPage бере 20 на сторінку, «Top Creators» на головній — `perPage=6`.

@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
+const path = require('node:path');
+const swaggerUi = require('swagger-ui-express');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
 const authRouter = require('./routes/auth');
@@ -15,6 +17,8 @@ const createApp = () => {
   app.use(express.json());
   app.use(cookieParser());
 
+  app.get('/api-docs/openapi.yaml', (req, res) => res.sendFile(path.join(__dirname, '../openapi.yaml')));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(null, { swaggerUrl: 'openapi.yaml' }));
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
