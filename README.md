@@ -116,6 +116,8 @@ npm run dev
 
 Документація API буде доступна за окремим маршрутом розгорнутого backend.
 
+Контракт API — [`backend/openapi.yaml`](./backend/openapi.yaml). Схема бази даних і прийняті рішення — [`backend/README.md`](./backend/README.md).
+
 **API Documentation:** `TBD`
 
 ## Deployment
