@@ -105,6 +105,8 @@ cp .env.example .env   # заповнити MONGODB_URL, FRONTEND_URL (напр.
 npm run dev            # перезапускається при змінах у файлах
 ```
 
+Тестові дані (20 авторів, 36 статей) — `npm run seed`. Працює лише на порожній базі, щоб не зіпсувати справжні дані; увійти можна як `user1@harmoniq.dev` … `user20@harmoniq.dev` з паролем `password123`.
+
 Сервер стартує лише після підключення до MongoDB. Перевірка: `GET http://localhost:3000/api/health` → `200 { "status": "ok" }`.
 
 ```bash
