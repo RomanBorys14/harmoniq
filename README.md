@@ -127,13 +127,13 @@ npm test               # Jest + Supertest; MongoDB не потрібна — т�
 
 Swagger UI будується з [`backend/openapi.yaml`](./backend/openapi.yaml) і доступний на `/api-docs` (локально — `http://localhost:3000/api-docs`). Схема бази даних і прийняті рішення — [`backend/README.md`](./backend/README.md).
 
-**API Documentation:** `TBD`
+**API Documentation:** [https://harmoniq-api-3ghr.onrender.com/api-docs](https://harmoniq-api-3ghr.onrender.com/api-docs)
 
 ## Deployment
 
 **Live application:** `TBD`
 
-**Backend:** `TBD`
+**Backend:** [https://harmoniq-api-3ghr.onrender.com](https://harmoniq-api-3ghr.onrender.com) (перевірка: [`/api/health`](https://harmoniq-api-3ghr.onrender.com/api/health))
 
 ### Backend на Render
 
