@@ -111,6 +111,7 @@ npm run dev            # перезапускається при змінах у
 
 ```bash
 npm test               # Jest + Supertest; MongoDB не потрібна — тести піднімають mongodb-memory-server
+npm test -- --coverage # звіт покриття; поріг 70% у jest.config.js — нижче, і тести падають
 ```
 
 Перший запуск `npm test` завантажує бінарник MongoDB (~100 МБ), тому триває довше. Прапорець `--experimental-vm-modules` у скрипті `test` потрібен: драйвер MongoDB 7 робить `import('os')`, і без прапорця в Jest підключення до бази зависає.
