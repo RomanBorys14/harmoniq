@@ -94,37 +94,54 @@ npm install
 npm run dev
 ```
 
-### Backend
+### Backend — локальний запуск
+
+Потрібен Node.js 22.9+ і MongoDB (локальна або Atlas).
 
 ```bash
 cd backend
 npm install
-npm run dev
+cp .env.example .env   # заповнити MONGODB_URL, FRONTEND_URL (напр. http://localhost:5173) тощо
+npm run dev            # перезапускається при змінах у файлах
 ```
 
-Необхідні змінні середовища будуть описані у `.env.example`.
+Тестові дані (20 авторів, 36 статей) — `npm run seed`. Працює лише на порожній базі, щоб не зіпсувати справжні дані; увійти можна як `user1@harmoniq.dev` … `user20@harmoniq.dev` з паролем `password123`.
+
+Сервер стартує лише після підключення до MongoDB. Перевірка: `GET http://localhost:3000/api/health` → `200 { "status": "ok" }`.
+
+```bash
+npm test               # Jest + Supertest; MongoDB не потрібна — тести піднімають mongodb-memory-server
+```
+
+Перший запуск `npm test` завантажує бінарник MongoDB (~100 МБ), тому триває довше. Прапорець `--experimental-vm-modules` у скрипті `test` потрібен: драйвер MongoDB 7 робить `import('os')`, і без прапорця в Jest підключення до бази зависає.
 
 > Файл `.env` не додається до Git-репозиторію.
 
 ## Environment Variables
 
-Для локального запуску необхідно створити `.env` на основі `.env.example`.
+Для локального запуску необхідно створити `backend/.env` на основі [`backend/.env.example`](./backend/.env.example).
 
 Секретні значення та ключі доступу не зберігаються у репозиторії.
 
 ## API Documentation
 
-Документація API буде доступна за окремим маршрутом розгорнутого backend.
+Swagger UI будується з [`backend/openapi.yaml`](./backend/openapi.yaml) і доступний на `/api-docs` (локально — `http://localhost:3000/api-docs`). Схема бази даних і прийняті рішення — [`backend/README.md`](./backend/README.md).
 
-**API Documentation:** `TBD`
+**API Documentation:** [https://harmoniq-api-3ghr.onrender.com/api-docs](https://harmoniq-api-3ghr.onrender.com/api-docs)
 
 ## Deployment
 
-Після завершення розгортання посилання буде додано сюди.
-
 **Live application:** `TBD`
 
-**Backend:** `TBD`
+**Backend:** [https://harmoniq-api-3ghr.onrender.com](https://harmoniq-api-3ghr.onrender.com) (перевірка: [`/api/health`](https://harmoniq-api-3ghr.onrender.com/api/health))
+
+### Backend на Render
+
+Web Service з цього репозиторію: Root Directory `backend`, Build `npm ci`, Start `npm start`, Health Check Path `/api/health`.
+
+Змінні середовища задаються в Render (Environment), не в репозиторії: `NODE_ENV=production` (вмикає cookie `SameSite=None; Secure`), `MONGODB_URL` (MongoDB Atlas), `JWT_SECRET`, `FRONTEND_URL` (точний origin frontend, без `/` в кінці — інакше CORS не пропустить cookie), `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. `PORT` Render задає сам. В Atlas у Network Access дозволено `0.0.0.0/0`, бо безкоштовний Render не має статичної IP.
+
+Безкоштовний інстанс засинає без запитів, тому перший запит після паузи триває до хвилини.
 
 ## Git Workflow
 

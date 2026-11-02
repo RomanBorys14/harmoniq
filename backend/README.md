@@ -1,0 +1,80 @@
+# Harmoniq — Backend
+
+REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.yaml`](./openapi.yaml) (OpenAPI 3). Сервер віддає його як Swagger UI на `/api-docs`.
+
+## Схема бази даних (MongoDB)
+
+```mermaid
+erDiagram
+    USER ||--o{ ARTICLE : "owner"
+    USER }o--o{ ARTICLE : "savedArticles"
+
+    USER {
+        ObjectId _id
+        string name "2–32"
+        string email "до 64, унікальний"
+        string password "bcrypt-хеш, не повертається в API"
+        string avatarUrl "Cloudinary URL або null"
+        number articlesCount "за замовчуванням 0"
+        ObjectId[] savedArticles "ref Article"
+        date createdAt
+        date updatedAt
+    }
+    ARTICLE {
+        ObjectId _id
+        string title "3–48"
+        string text "100–4000"
+        string img "Cloudinary URL"
+        string date "YYYY-MM-DD"
+        ObjectId owner "ref User"
+        number bookmarksCount "за замовчуванням 0"
+        date createdAt
+        date updatedAt
+    }
+```
+
+| Колекція | Індекси | Навіщо |
+| --- | --- | --- |
+| `users` | `email` (унікальний) | перевірка унікальності при реєстрації, логін |
+| `users` | `articlesCount: -1` | список авторів і «Top Creators» |
+| `articles` | `owner, date: -1` | статті автора |
+| `articles` | `bookmarksCount: -1, date: -1` | фільтр «Popular» |
+| `articles` | `date: -1` | фільтр «All» |
+
+`articlesCount` і `bookmarksCount` — лічильники, які оновлюються через `$inc` при створенні/видаленні статті та додаванні/видаленні закладки. Так сортування не потребує агрегацій.
+
+## Прийняті рішення
+
+ТЗ дозволяє команді вирішувати неоднозначні місця самостійно і фіксувати рішення в README (с. 10).
+
+1. **Токен — тільки в `httpOnly` cookie `token`.** Backend-частина ТЗ вимагає cookie, frontend-частина згадує `localStorage`. Обираємо cookie: JavaScript не має доступу до токена. Frontend не зберігає токен, а при старті викликає `GET /api/users/me`, щоб відновити сесію. JWT живе 7 днів, refresh-токенів немає.
+2. **Cookie між Vercel і Render.** Frontend і backend на різних доменах, тому cookie — `SameSite=None; Secure`, а CORS дозволяє тільки `FRONTEND_URL` з `credentials: true`. Якщо браузер блокує сторонні cookie, проксіюємо `/api` через rewrites Vercel, щоб запити йшли з того самого домену. Перевірено на Render: login/register ставить `token` з `HttpOnly; Secure; SameSite=None`, CORS відповідає `Access-Control-Allow-Credentials: true`, `GET /api/users/me` з цим cookie → `200`. Перевірку з браузера з Vercel зробимо після деплою frontend.
+3. **Пагінація.** `?page=1&perPage=12` → `{ data, page, perPage, totalItems, totalPages, hasNextPage }`. `totalItems` — для «N articles», `hasNextPage` — для LoadMoreBtn. Статті — 12 на сторінку, автори — 20 (`perPage` до 50).
+4. **«Popular» і «All».** `type=popular` — за кількістю збережень у закладки (`bookmarksCount`), при рівності — новіші вище. `type=all` — від нових до старих.
+5. **Автори.** `GET /api/users` завжди сортує за кількістю статей. CreatorsPage бере 20 на сторінку, «Top Creators» на головній — `perPage=6`.
+6. **Автор статті — з токена.** ТЗ описує поле «автор (4–50 символів)», але клієнт його не передає: сервер ставить `owner` з токена, а ім'я автора бере з профілю. Так неможливо опублікувати статтю від чужого імені.
+7. **Дата публікації — рядок `YYYY-MM-DD`.** Frontend підставляє поточну дату за замовчуванням.
+8. **Стан закладок.** `GET /api/users/me` повертає `savedArticles` — масив id. За ним frontend фарбує кнопку закладки на будь-якій картці без окремих запитів.
+9. **Логаут завжди `204`.** Клієнт розлогінюється незалежно від відповіді, тому сервер просто очищує cookie, навіть якщо сесії вже немає.
+10. **Формат помилок.** `{ message }`, а для `400` ще `errors: [{ field, message }]`, щоб frontend показав помилки біля полів.
+11. **Файли.** Аватар і фото статті — JPEG, PNG або WebP до 1 МБ, зберігаються в Cloudinary. Інше → `400`.
+
+## Які дані бере кожен екран
+
+| Екран (Figma) | Endpoint'и |
+| --- | --- |
+| Home | `GET /api/articles?type=popular`, `GET /api/users?perPage=6` |
+| Register → Upload photo | `POST /api/auth/register` (одним запитом з фото) |
+| Login / Exit | `POST /api/auth/login`, `POST /api/auth/logout` |
+| Будь-яка сторінка при завантаженні | `GET /api/users/me` |
+| Articles | `GET /api/articles?type=all\|popular&page=` |
+| Article | `GET /api/articles/:id`, `GET /api/articles/:id/recommendations` |
+| Кнопка закладки | `POST` / `DELETE /api/users/me/saved/:articleId` |
+| Creators | `GET /api/users?page=` |
+| Public profile | `GET /api/users/:id`, `GET /api/users/:id/articles` |
+| My profile | `GET /api/users/me`, `GET /api/users/:id/articles`, `GET /api/users/me/saved` |
+| Create article | `POST /api/articles` |
+
+## Після MVP
+
+Додаткові задачі ТЗ, які робимо тільки після основних: зміна аватара та імені користувача, категорії статей (popular / general), пагінація з фільтрами й сортуванням замість LoadMore, підписки на авторів.
