@@ -38,7 +38,7 @@ export const mockArticles: Article[] = [
       "Nine practical and proven habits to strengthen mental and physical wellbeing every day.",
     author: "John Adams",
     image:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793573355712-0.png",
+      "/image/uploaded-asset-1793573355712-0.png",
     popular: true,
   },
 ];
@@ -48,42 +48,42 @@ export const mockCreators: Creator[] = [
     id: "1",
     name: "Naomi",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228777955-0.jpeg",
+      "/image/uploaded-asset-1793228777955-0.jpeg",
     articles: 96,
   },
   {
     id: "2",
     name: "Andrii",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228778019-2.jpeg",
+      "/image/uploaded-asset-1793228778019-2.jpeg",
     articles: 54,
   },
   {
     id: "3",
     name: "Emma",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228777985-1.jpeg",
+      "/image/uploaded-asset-1793228777985-1.jpeg",
     articles: 73,
   },
   {
     id: "4",
     name: "Max",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228890313-0.jpeg",
+      "/image/uploaded-asset-1793228890313-0.jpeg",
     articles: 48,
   },
   {
     id: "5",
     name: "Tony",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228890328-1.jpeg",
+      "/image/uploaded-asset-1793228890328-1.jpeg",
     articles: 31,
   },
   {
     id: "6",
     name: "Tailor",
     avatar:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793228890347-2.jpeg",
+      "/image/uploaded-asset-1793228890347-2.jpeg",
     articles: 42,
   },
 ];
@@ -93,7 +93,7 @@ export const articleDetails: ArticleDetail[] = [
     id: "9-tested-tips-to-improve-your-wellbeing-and-quality-of-life",
     title: "9 tested tips to improve your wellbeing and quality of life",
     image:
-      "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793573355712-0.png",
+      "/image/uploaded-asset-1793573355712-0.png",
     author: "John Adams",
     publicationDate: "01. 15. 2025",
     recommendations: [

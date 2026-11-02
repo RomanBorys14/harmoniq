@@ -56,7 +56,7 @@ export const HomePage = () => {
             }}
           >
             <img
-              src="https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793224228647-0.png"
+              src="/image/uploaded-asset-1793224228647-0.png"
               alt="Person sitting and looking at mountains"
               className="h-full w-full object-cover object-center"
             />
@@ -82,7 +82,7 @@ export const HomePage = () => {
 
           <div className="h-[326px] overflow-hidden rounded-[28px]">
             <img
-              src="https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793227481751-0.jpeg"
+              src="/image/uploaded-asset-1793227481751-0.jpeg"
               alt="Lotus flower in blue light"
               className="h-full w-full object-cover object-center"
             />
@@ -92,7 +92,7 @@ export const HomePage = () => {
         <div className="col-span-12 grid grid-cols-[808px_392px] gap-5">
           <div className="overflow-hidden rounded-[28px]">
             <img
-              src="https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793227948507-0.jpeg"
+              src="/image/uploaded-asset-1793227948507-0.jpeg"
               alt="Friends standing together at sunset"
               className="h-[398px] w-full object-cover"
             />
@@ -100,7 +100,7 @@ export const HomePage = () => {
 
           <div className="overflow-hidden rounded-[28px]">
             <img
-              src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=80"
+              src="/image/photo-1506126613408-eca07ce68773.avif"
               alt="Meditation at sunset"
               className="h-[398px] w-full object-cover"
             />

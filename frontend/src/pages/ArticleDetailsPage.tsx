@@ -7,9 +7,9 @@ export const ArticleDetailsPage = () => {
   const wellbeingArticleId =
     "9-tested-tips-to-improve-your-wellbeing-and-quality-of-life";
   const wellbeingImage1x =
-    "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793573355712-0.png";
+    "/image/uploaded-asset-1793573355712-0.png";
   const wellbeingImage2x =
-    "https://c.animaapp.com/Uk6cbQIRHFsVY8H_oiQeag/img/uploaded-asset-1793573355724-1.png";
+    "/image/uploaded-asset-1793573355724-1.png";
   const articleImageSrc =
     article?.id === wellbeingArticleId ? wellbeingImage1x : article?.image;
   const articleImageSrcSet =
