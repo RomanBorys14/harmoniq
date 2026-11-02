@@ -3,11 +3,12 @@ const Joi = require('joi');
 const email = Joi.string().trim().lowercase().email().max(64).required();
 const password = Joi.string().min(8).max(64).required();
 
-// YYYY-MM-DD that is also a real calendar day (rejects 2026-02-30).
+// YYYY-MM-DD that is also a real calendar day (rejects 2026-02-30). One check, so a bad date gets one error.
 const date = Joi.string()
-  .pattern(/^\d{4}-\d{2}-\d{2}$/)
   .custom((value, helpers) =>
-    new Date(value).toJSON()?.slice(0, 10) === value ? value : helpers.error('any.invalid'),
+    /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value).toJSON()?.slice(0, 10) === value
+      ? value
+      : helpers.error('any.invalid'),
   )
   .required();
 
@@ -23,7 +24,11 @@ const createArticleSchema = Joi.object({
   title: Joi.string().trim().min(3).max(48).required(),
   text: Joi.string().trim().min(100).max(4000).required(),
   date,
+  img: Joi.object().required().messages({ 'any.required': 'Image is required' }), // multer file, see imgToBody
 });
+
+// Same rules, every field optional; the route rejects a PATCH with nothing to update.
+const updateArticleSchema = createArticleSchema.fork(['title', 'text', 'date', 'img'], (field) => field.optional());
 
 const articlesQuerySchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
@@ -31,4 +36,4 @@ const articlesQuerySchema = Joi.object({
   type: Joi.string().valid('all', 'popular').default('all'),
 });
 
-module.exports = { registerSchema, loginSchema, createArticleSchema, articlesQuerySchema };
+module.exports = { registerSchema, loginSchema, createArticleSchema, updateArticleSchema, articlesQuerySchema };
