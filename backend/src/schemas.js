@@ -25,4 +25,10 @@ const createArticleSchema = Joi.object({
   date,
 });
 
-module.exports = { registerSchema, loginSchema, createArticleSchema };
+const articlesQuerySchema = Joi.object({
+  page: Joi.number().integer().min(1).default(1),
+  perPage: Joi.number().integer().min(1).max(50).default(12),
+  type: Joi.string().valid('all', 'popular').default('all'),
+});
+
+module.exports = { registerSchema, loginSchema, createArticleSchema, articlesQuerySchema };

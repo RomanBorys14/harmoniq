@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 const httpError = require('../httpError');
 const uploadFile = require('../middlewares/upload');
-const validateBody = require('../middlewares/validateBody');
+const { validateBody } = require('../middlewares/validate');
 const { registerSchema, loginSchema } = require('../schemas');
 const { uploadImage } = require('../cloudinary');
 

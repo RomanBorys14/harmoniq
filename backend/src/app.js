@@ -8,6 +8,7 @@ const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
 const authRouter = require('./routes/auth');
 const usersRouter = require('./routes/users');
+const articlesRouter = require('./routes/articles');
 
 const createApp = () => {
   const app = express();
@@ -22,6 +23,7 @@ const createApp = () => {
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/articles', articlesRouter);
 
   app.use(notFound);
   app.use(errorHandler);
