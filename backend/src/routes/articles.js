@@ -4,16 +4,16 @@ const { Article, User } = require('../models');
 const httpError = require('../httpError');
 const authenticate = require('../middlewares/authenticate');
 const uploadFile = require('../middlewares/upload');
-const { validateBody, validateQuery } = require('../middlewares/validate');
+const { validateBody, validateQuery, validateId } = require('../middlewares/validate');
 const { articlesQuerySchema, createArticleSchema, updateArticleSchema } = require('../schemas');
 const { uploadImage } = require('../cloudinary');
+const paginate = require('../paginate');
 
 const router = Router();
 
 const withOwner = { path: 'owner', select: 'name avatarUrl' };
 
-// Strict 24-hex check: mongoose's isValidObjectId also accepts any 12-character string.
-router.param('id', (req, res, next, id) => next(/^[0-9a-f]{24}$/i.test(id) ? undefined : httpError(400, 'Invalid id')));
+router.param('id', validateId);
 
 // _id breaks ties so equal dates/counts don't shuffle between pages.
 const sorts = {
@@ -22,17 +22,7 @@ const sorts = {
 };
 
 router.get('/', validateQuery(articlesQuerySchema), async (req, res) => {
-  const { page, perPage, type } = req.query;
-  const [data, totalItems] = await Promise.all([
-    Article.find()
-      .sort(sorts[type])
-      .skip((page - 1) * perPage)
-      .limit(perPage)
-      .populate(withOwner),
-    Article.countDocuments(),
-  ]);
-  const totalPages = Math.ceil(totalItems / perPage);
-  res.json({ data, page, perPage, totalItems, totalPages, hasNextPage: page < totalPages });
+  res.json(await paginate(Article.find().sort(sorts[req.query.type]).populate(withOwner), req.query));
 });
 
 // Loads req.article if it exists and belongs to the logged-in user. Runs before the body is parsed,

@@ -12,4 +12,7 @@ const validate = (source) => (schema) => (req, res, next) => {
   next();
 };
 
-module.exports = { validateBody: validate('body'), validateQuery: validate('query') };
+// router.param handler. Strict 24-hex check: mongoose's isValidObjectId also accepts any 12-character string.
+const validateId = (req, res, next, id) => next(/^[0-9a-f]{24}$/i.test(id) ? undefined : httpError(400, 'Invalid id'));
+
+module.exports = { validateBody: validate('body'), validateQuery: validate('query'), validateId };
