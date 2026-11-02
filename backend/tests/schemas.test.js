@@ -5,7 +5,7 @@ const errorFields = (schema, value) => [
 ];
 
 const user = { name: 'Naomi', email: 'naomi@example.com', password: 'secret123' };
-const article = { title: 'Tips for wellbeing', text: 'a'.repeat(100), date: '2026-10-26' };
+const article = { title: 'Tips for wellbeing', text: 'a'.repeat(100), date: '2026-10-26', img: { buffer: Buffer.alloc(1) } };
 
 describe('registerSchema', () => {
   test('accepts a valid user', () => {
@@ -50,11 +50,13 @@ describe('createArticleSchema', () => {
     ['text', 'a'.repeat(4001)],
     ['date', '26.10.2026'],
     ['date', '2026-02-30'],
+    ['date', '+010000-01'],
+    ['date', '2026-13-45'],
   ])('rejects invalid %s %#', (field, value) => {
     expect(errorFields(createArticleSchema, { ...article, [field]: value })).toEqual([field]);
   });
 
-  test('requires title, text and date', () => {
-    expect(errorFields(createArticleSchema, {}).sort()).toEqual(['date', 'text', 'title']);
+  test('requires title, text, date and img', () => {
+    expect(errorFields(createArticleSchema, {}).sort()).toEqual(['date', 'img', 'text', 'title']);
   });
 });

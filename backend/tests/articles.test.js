@@ -1,16 +1,36 @@
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
 const createApp = require('../src/app');
 const { User, Article } = require('../src/models');
+const { uploadImage } = require('../src/cloudinary');
 const useTestDB = require('./helpers/db');
 
+jest.mock('../src/cloudinary');
+
+process.env.JWT_SECRET = 'test-secret';
 useTestDB();
 
 const app = createApp();
 
 let owner;
 beforeEach(async () => {
+  jest.clearAllMocks();
+  uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/new.png');
   owner = await User.create({ name: 'Naomi', email: 'naomi@example.com', password: 'secret123' });
 });
+
+const cookieFor = (user) => `token=${jwt.sign({ id: user._id }, process.env.JWT_SECRET)}`;
+const png = Buffer.from('89504e470d0a1a0a', 'hex');
+const validArticle = { title: 'My first article', text: 'a'.repeat(100), date: '2026-10-28' };
+
+// Sends multipart fields (and optionally an image) as `user`; no user → no cookie.
+const send = (method, url, { user = owner, fields = {}, img } = {}) => {
+  const req = request(app)[method](url);
+  if (user) req.set('Cookie', cookieFor(user));
+  Object.entries(fields).forEach(([key, value]) => req.field(key, value));
+  if (img) req.attach('img', img, 'img.png');
+  return req;
+};
 
 // Creates articles in the given order; each gets a distinct title and the given date/bookmarksCount.
 const createArticles = (list) =>
@@ -135,5 +155,172 @@ describe('GET /api/articles/:id/recommendations', () => {
   test('unknown id → 404, invalid id → 400', async () => {
     expect((await request(app).get('/api/articles/6717a1c2e4b0a1b2c3d4e5f6/recommendations')).status).toBe(404);
     expect((await request(app).get('/api/articles/123/recommendations')).status).toBe(400);
+  });
+});
+
+describe('POST /api/articles', () => {
+  test('creates the article for the logged-in author, uploads the image and bumps articlesCount', async () => {
+    const res = await send('post', '/api/articles', { fields: validArticle, img: png });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ ...validArticle, img: 'https://res.cloudinary.com/demo/new.png', bookmarksCount: 0 });
+    expect(res.body.owner).toEqual({ _id: String(owner._id), name: 'Naomi', avatarUrl: null });
+    expect(uploadImage).toHaveBeenCalledWith(png);
+    expect((await request(app).get(`/api/articles/${res.body._id}`)).status).toBe(200);
+    expect((await User.findById(owner._id)).articlesCount).toBe(1);
+  });
+
+  test('no cookie → 401, nothing uploaded', async () => {
+    const res = await send('post', '/api/articles', { user: null, fields: validArticle, img: png });
+
+    expect(res.status).toBe(401);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  test('missing image → 400 on the img field, reported together with other field errors', async () => {
+    const res = await send('post', '/api/articles', { fields: { ...validArticle, title: 'ab' } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      { field: 'title', message: expect.any(String) },
+      { field: 'img', message: 'Image is required' },
+    ]);
+  });
+
+  test('an img sent as a JSON field is ignored, not uploaded', async () => {
+    const res = await request(app)
+      .post('/api/articles')
+      .set('Cookie', cookieFor(owner))
+      .send({ ...validArticle, img: { buffer: 'not an image' } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([{ field: 'img', message: 'Image is required' }]);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  test('image larger than 1 MB → 400 on the img field', async () => {
+    const res = await send('post', '/api/articles', { fields: validArticle, img: Buffer.alloc(1024 * 1024 + 1) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([{ field: 'img', message: 'File must be at most 1 MB' }]);
+  });
+
+  test('invalid fields → 400 with an error per field, nothing uploaded or created', async () => {
+    const fields = { title: 'ab', text: 'short', date: '28.10.2026' };
+    const res = await send('post', '/api/articles', { fields, img: png });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field).sort()).toEqual(['date', 'text', 'title']);
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect(await Article.countDocuments()).toBe(0);
+  });
+});
+
+describe('PATCH /api/articles/:id', () => {
+  let article;
+  let stranger;
+  beforeEach(async () => {
+    [article] = await createArticles([{ date: '2026-10-26' }]);
+    stranger = await User.create({ name: 'Mark', email: 'mark@example.com', password: 'secret123' });
+  });
+
+  test('updates only the sent fields and keeps the image when no new one is sent', async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { fields: { title: 'Renamed' } });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ title: 'Renamed', text: article.text, date: '2026-10-26', img: article.img });
+    expect(res.body.owner).toEqual({ _id: String(owner._id), name: 'Naomi', avatarUrl: null });
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect((await request(app).get(`/api/articles/${article._id}`)).body.title).toBe('Renamed');
+  });
+
+  test('a new image alone replaces the old one', async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { img: png });
+
+    expect(res.status).toBe(200);
+    expect(res.body.img).toBe('https://res.cloudinary.com/demo/new.png');
+  });
+
+  test('no cookie → 401', async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { user: null, fields: { title: 'Renamed' } });
+
+    expect(res.status).toBe(401);
+  });
+
+  test("someone else's article → 403 even with invalid fields", async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { user: stranger, fields: { title: 'ab' } });
+
+    expect(res.status).toBe(403);
+  });
+
+  test("someone else's article → 403, nothing changed or uploaded", async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { user: stranger, fields: { title: 'Hijacked' }, img: png });
+
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ message: 'Forbidden' });
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect((await request(app).get(`/api/articles/${article._id}`)).body.title).toBe('Article 0');
+  });
+
+  test('unknown id → 404, invalid id → 400', async () => {
+    const fields = { title: 'Renamed' };
+    expect((await send('patch', '/api/articles/6717a1c2e4b0a1b2c3d4e5f6', { fields })).status).toBe(404);
+    expect((await send('patch', '/api/articles/123', { fields })).status).toBe(400);
+  });
+
+  test('invalid fields → 400 with an error per field', async () => {
+    const res = await send('patch', `/api/articles/${article._id}`, { fields: { title: 'ab', date: '2026-02-30' } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field).sort()).toEqual(['date', 'title']);
+  });
+
+  test('nothing to update → 400', async () => {
+    const res = await send('patch', `/api/articles/${article._id}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: 'Nothing to update' });
+  });
+});
+
+describe('DELETE /api/articles/:id', () => {
+  let article;
+  let kept;
+  let stranger;
+  beforeEach(async () => {
+    [article, kept] = await createArticles([{ date: '2026-10-26' }, { date: '2026-10-27' }]);
+    await User.updateOne({ _id: owner._id }, { articlesCount: 2 });
+    stranger = await User.create({
+      name: 'Mark',
+      email: 'mark@example.com',
+      password: 'secret123',
+      savedArticles: [article._id, kept._id],
+    });
+  });
+
+  test('deletes the article, decrements articlesCount and removes it from bookmarks', async () => {
+    const res = await send('delete', `/api/articles/${article._id}`);
+
+    expect(res.status).toBe(204);
+    expect((await request(app).get(`/api/articles/${article._id}`)).status).toBe(404);
+    expect((await User.findById(owner._id)).articlesCount).toBe(1);
+    const me = await send('get', '/api/users/me', { user: stranger });
+    expect(me.body.savedArticles).toEqual([String(kept._id)]);
+  });
+
+  test('no cookie → 401', async () => {
+    expect((await send('delete', `/api/articles/${article._id}`, { user: null })).status).toBe(401);
+  });
+
+  test("someone else's article → 403, article stays", async () => {
+    const res = await send('delete', `/api/articles/${article._id}`, { user: stranger });
+
+    expect(res.status).toBe(403);
+    expect((await request(app).get(`/api/articles/${article._id}`)).status).toBe(200);
+  });
+
+  test('unknown id → 404, invalid id → 400', async () => {
+    expect((await send('delete', '/api/articles/6717a1c2e4b0a1b2c3d4e5f6')).status).toBe(404);
+    expect((await send('delete', '/api/articles/123')).status).toBe(400);
   });
 });
