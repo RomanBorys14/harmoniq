@@ -30,10 +30,21 @@ const createArticleSchema = Joi.object({
 // Same rules, every field optional; the route rejects a PATCH with nothing to update.
 const updateArticleSchema = createArticleSchema.fork(['title', 'text', 'date', 'img'], (field) => field.optional());
 
-const articlesQuerySchema = Joi.object({
-  page: Joi.number().integer().min(1).default(1),
-  perPage: Joi.number().integer().min(1).max(50).default(12),
-  type: Joi.string().valid('all', 'popular').default('all'),
-});
+const page = Joi.number().integer().min(1).default(1);
+const perPage = (byDefault) => Joi.number().integer().min(1).max(50).default(byDefault);
 
-module.exports = { registerSchema, loginSchema, createArticleSchema, updateArticleSchema, articlesQuerySchema };
+const pageQuerySchema = Joi.object({ page, perPage: perPage(12) });
+
+const articlesQuerySchema = pageQuerySchema.keys({ type: Joi.string().valid('all', 'popular').default('all') });
+
+const usersQuerySchema = pageQuerySchema.keys({ perPage: perPage(20) });
+
+module.exports = {
+  registerSchema,
+  loginSchema,
+  createArticleSchema,
+  updateArticleSchema,
+  pageQuerySchema,
+  articlesQuerySchema,
+  usersQuerySchema,
+};
