@@ -294,7 +294,21 @@ paths:
         '200':
           $ref: '#/components/responses/ArticlesPage'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          description: Невалідний `userId` або query-параметри
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    message: Invalid id
+                invalidQuery:
+                  value:
+                    message: Validation error
+                    errors:
+                      - field: perPage
+                        message: '"perPage" must be less than or equal to 50'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -415,7 +429,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Article'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          description: Невалідний `articleId`, поля або файл, чи порожнє тіло запиту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    message: Invalid id
+                invalidFields:
+                  value:
+                    message: Validation error
+                    errors:
+                      - field: title
+                        message: '"title" length must be at least 3 characters long'
+                emptyBody:
+                  value:
+                    message: Nothing to update
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
