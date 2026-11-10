@@ -35,7 +35,12 @@ const perPage = (byDefault) => Joi.number().integer().min(1).max(50).default(byD
 
 const pageQuerySchema = Joi.object({ page, perPage: perPage(12) });
 
-const articlesQuerySchema = pageQuerySchema.keys({ type: Joi.string().valid('all', 'popular').default('all') });
+const articlesQuerySchema = pageQuerySchema.keys({
+  type: Joi.string().valid('general', 'popular').default('general'),
+  sortBy: Joi.string().valid('date', 'bookmarksCount', 'title').default('date'),
+  sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
+  search: Joi.string().trim().allow(''),
+});
 
 const usersQuerySchema = pageQuerySchema.keys({ perPage: perPage(20) });
 

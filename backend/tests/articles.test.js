@@ -82,6 +82,101 @@ describe('GET /api/articles', () => {
     ]);
   });
 
+  test('type=general is the default newest-first feed', async () => {
+    await createArticles([{ date: '2026-10-01' }, { date: '2026-10-03' }]);
+
+    const res = await request(app).get('/api/articles?type=general');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((a) => a.date)).toEqual(['2026-10-03', '2026-10-01']);
+  });
+
+  test.each([
+    ['date', 'asc', ['2026-10-01', '2026-10-02', '2026-10-03']],
+    ['bookmarksCount', 'desc', ['2026-10-02', '2026-10-03', '2026-10-01']],
+    ['bookmarksCount', 'asc', ['2026-10-01', '2026-10-03', '2026-10-02']],
+  ])('sortBy=%s&sortOrder=%s', async (sortBy, sortOrder, dates) => {
+    await createArticles([
+      { date: '2026-10-01', bookmarksCount: 1 },
+      { date: '2026-10-02', bookmarksCount: 9 },
+      { date: '2026-10-03', bookmarksCount: 5 },
+    ]);
+
+    const res = await request(app).get(`/api/articles?sortBy=${sortBy}&sortOrder=${sortOrder}`);
+
+    expect(res.body.data.map((a) => a.date)).toEqual(dates);
+  });
+
+  test('sortBy=title ignores letter case', async () => {
+    const [a, b, c] = await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }, { date: '2026-10-03' }]);
+    await Promise.all([a.set({ title: 'zebra' }).save(), b.set({ title: 'Apple' }).save(), c.set({ title: 'banana' }).save()]);
+
+    const asc = await request(app).get('/api/articles?sortBy=title&sortOrder=asc');
+    const desc = await request(app).get('/api/articles?sortBy=title');
+
+    expect(asc.body.data.map((x) => x.title)).toEqual(['Apple', 'banana', 'zebra']);
+    expect(desc.body.data.map((x) => x.title)).toEqual(['zebra', 'banana', 'Apple']);
+  });
+
+  test('sortBy=title treats titles that differ only in case as equal (oldest id first when asc)', async () => {
+    const [a, b] = await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }]);
+    await Promise.all([a.set({ title: 'Apple' }).save(), b.set({ title: 'apple' }).save()]);
+
+    const res = await request(app).get('/api/articles?sortBy=title&sortOrder=asc');
+
+    expect(res.body.data.map((x) => x.title)).toEqual(['Apple', 'apple']);
+  });
+
+  test('search is case-insensitive for Cyrillic', async () => {
+    const [a] = await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }]);
+    await a.set({ title: 'Їжак у тумані' }).save();
+
+    const res = await request(app).get(`/api/articles?search=${encodeURIComponent('їЖАК')}`);
+
+    expect(res.body.data.map((x) => x.title)).toEqual(['Їжак у тумані']);
+  });
+
+  test('type=popular ignores sortBy and sortOrder', async () => {
+    await createArticles([
+      { date: '2026-10-01', bookmarksCount: 1 },
+      { date: '2026-10-02', bookmarksCount: 9 },
+    ]);
+
+    const res = await request(app).get('/api/articles?type=popular&sortBy=date&sortOrder=asc');
+
+    expect(res.body.data.map((a) => a.bookmarksCount)).toEqual([9, 1]);
+  });
+
+  test('search finds titles case-insensitively and counts only matches', async () => {
+    const [a, b] = await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }, { date: '2026-10-03' }]);
+    await Promise.all([a.set({ title: 'Morning Jazz' }).save(), b.set({ title: 'jazz at night' }).save()]);
+
+    const res = await request(app).get('/api/articles?search=%20JAZZ%20');
+
+    expect(res.body.data.map((x) => x.title)).toEqual(['jazz at night', 'Morning Jazz']);
+    expect(res.body.totalItems).toBe(2);
+  });
+
+  test('search treats regex characters literally', async () => {
+    const [a] = await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }]);
+    await a.set({ title: 'C++ (beginners)' }).save();
+
+    const plus = await request(app).get(`/api/articles?search=${encodeURIComponent('C++ (')}`);
+    const dot = await request(app).get('/api/articles?search=.*');
+
+    expect(plus.status).toBe(200);
+    expect(plus.body.data.map((x) => x.title)).toEqual(['C++ (beginners)']);
+    expect(dot.body.data).toEqual([]);
+  });
+
+  test('empty search returns everything', async () => {
+    await createArticles([{ date: '2026-10-01' }, { date: '2026-10-02' }]);
+
+    const res = await request(app).get('/api/articles?search=');
+
+    expect(res.body.totalItems).toBe(2);
+  });
+
   test('no articles → empty page', async () => {
     const res = await request(app).get('/api/articles');
 
@@ -94,6 +189,9 @@ describe('GET /api/articles', () => {
     ['perPage', 'perPage=51'],
     ['perPage', 'perPage=1.5'],
     ['type', 'type=new'],
+    ['type', 'type=all'],
+    ['sortBy', 'sortBy=owner'],
+    ['sortOrder', 'sortOrder=up'],
   ])('invalid %s (%s) → 400', async (field, query) => {
     const res = await request(app).get(`/api/articles?${query}`);
 
