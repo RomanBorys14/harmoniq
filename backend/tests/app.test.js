@@ -12,6 +12,15 @@ describe('app', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  test('GET /api/categories returns the fixed feed categories', async () => {
+    const res = await request(app).get('/api/categories');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      { id: 'popular', name: 'Popular' },
+      { id: 'general', name: 'All' },
+    ]);
+  });
+
   test('unknown route returns 404 { message: "Not found" }', async () => {
     const res = await request(app).get('/api/nope');
     expect(res.status).toBe(404);

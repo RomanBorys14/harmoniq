@@ -21,6 +21,13 @@ const createApp = () => {
   app.get('/api-docs/openapi.yaml', (req, res) => res.sendFile(path.join(__dirname, '../openapi.yaml')));
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(null, { swaggerUrl: 'openapi.yaml' }));
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+  // Categories are feed sort modes (the `type` of GET /api/articles), not stored on articles.
+  app.get('/api/categories', (req, res) =>
+    res.json([
+      { id: 'popular', name: 'Popular' },
+      { id: 'general', name: 'All' },
+    ]),
+  );
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/articles', articlesRouter);

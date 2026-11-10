@@ -18,6 +18,7 @@ tags:
   - name: Auth
   - name: Users
   - name: Articles
+  - name: Categories
 
 paths:
   /api/health:
@@ -38,6 +39,35 @@ paths:
                   status:
                     type: string
                     example: ok
+
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: Категорії стрічки статей
+      description: Фіксований список. `id` передається як `type` у `GET /api/articles`. У статтях категорії не зберігаються.
+      operationId: getCategories
+      security: []
+      responses:
+        '200':
+          description: Категорії
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id:
+                      type: string
+                      enum: [popular, general]
+                    name:
+                      type: string
+              example:
+                - id: popular
+                  name: Popular
+                - id: general
+                  name: All
 
   /api/auth/register:
     post:
@@ -319,9 +349,10 @@ paths:
       tags: [Articles]
       summary: Список статей
       description: |
-        `type=all` — від нових до старих за `date`.
-        `type=popular` — за `bookmarksCount` (спадання), при рівності — від нових до старих.
-        `totalItems` використовується для тексту «N articles».
+        `type=general` — порядок задають `sortBy` і `sortOrder` (за замовчуванням від нових до старих за `date`).
+        `type=popular` — за `bookmarksCount` (спадання), при рівності — від нових до старих; `sortBy`/`sortOrder` ігноруються.
+        `sortBy=title` сортує без урахування регістру.
+        `totalItems` враховує `search` і використовується для тексту «N articles».
       operationId: getArticles
       security: []
       parameters:
@@ -329,10 +360,29 @@ paths:
         - $ref: '#/components/parameters/ArticlesPerPage'
         - name: type
           in: query
+          description: Категорія з `GET /api/categories`.
           schema:
             type: string
-            enum: [all, popular]
-            default: all
+            enum: [general, popular]
+            default: general
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [date, bookmarksCount, title]
+            default: date
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: search
+          in: query
+          description: Частина заголовка, без урахування регістру. Спецсимволи шукаються буквально. Порожній рядок — без фільтра.
+          schema:
+            type: string
+          example: jazz
       responses:
         '200':
           $ref: '#/components/responses/ArticlesPage'

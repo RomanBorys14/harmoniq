@@ -15,14 +15,17 @@ const withOwner = { path: 'owner', select: 'name avatarUrl' };
 
 router.param('id', validateId);
 
-// _id breaks ties so equal dates/counts don't shuffle between pages.
-const sorts = {
-  all: { date: -1, _id: -1 },
-  popular: { bookmarksCount: -1, date: -1, _id: -1 },
-};
-
 router.get('/', validateQuery(articlesQuerySchema), async (req, res) => {
-  res.json(await paginate(Article.find().sort(sorts[req.query.type]).populate(withOwner), req.query));
+  const { type, sortBy, sortOrder, search } = req.query;
+  // Escaped so the search text is matched literally, never as a pattern.
+  const filter = search ? { title: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } } : {};
+  const order = sortOrder === 'asc' ? 1 : -1;
+  // _id breaks ties so equal dates/counts don't shuffle between pages.
+  const sort = type === 'popular' ? { bookmarksCount: -1, date: -1, _id: -1 } : { [sortBy]: order, _id: order };
+  const query = Article.find(filter).sort(sort).populate(withOwner);
+  // Strength 2 ignores case; uk orders Cyrillic and Latin. Dates and counts sort fine without it.
+  if (type !== 'popular' && sortBy === 'title') query.collation({ locale: 'uk', strength: 2 });
+  res.json(await paginate(query, req.query));
 });
 
 // Loads req.article if it exists and belongs to the logged-in user. Runs before the body is parsed,
