@@ -2,8 +2,10 @@ const { Router } = require('express');
 const { User, Article } = require('../models');
 const httpError = require('../httpError');
 const authenticate = require('../middlewares/authenticate');
-const { validateQuery, validateId } = require('../middlewares/validate');
-const { pageQuerySchema, usersQuerySchema } = require('../schemas');
+const uploadFile = require('../middlewares/upload');
+const { validateBody, validateQuery, validateId } = require('../middlewares/validate');
+const { pageQuerySchema, usersQuerySchema, updateUserSchema } = require('../schemas');
+const { uploadImage } = require('../cloudinary');
 const paginate = require('../paginate');
 
 const router = Router();
@@ -20,6 +22,14 @@ router.get('/', validateQuery(usersQuerySchema), async (req, res) => {
 });
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));
+
+// authenticate runs first so anonymous requests never get their files parsed.
+router.patch('/me', authenticate, uploadFile('avatar'), validateBody(updateUserSchema), async (req, res) => {
+  if (!req.body.name && !req.file) throw httpError(400, 'Nothing to update');
+  req.user.set(req.body);
+  if (req.file) req.user.avatarUrl = await uploadImage(req.file.buffer);
+  res.json(await req.user.save());
+});
 
 router.get('/me/saved', authenticate, validateQuery(pageQuerySchema), async (req, res) => {
   const query = Article.find({ _id: { $in: req.user.savedArticles } }).sort(newestFirst).populate(withOwner);

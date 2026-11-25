@@ -193,6 +193,58 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+    patch:
+      tags: [Users]
+      summary: Оновити ім'я та/або аватар
+      description: Потрібне хоча б одне з полів. Email і пароль цим endpoint'ом не змінюються — їх передача дає `400`. На frontend — UserModal.
+      operationId: updateCurrentUser
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  $ref: '#/components/schemas/UserName'
+                avatar:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG або WebP, до 1 МБ.
+      responses:
+        '200':
+          description: Оновлений користувач
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '400':
+          description: Невалідне ім'я або файл, зайві поля (`email`, `password`) чи порожнє тіло запиту
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidFields:
+                  value:
+                    message: Validation error
+                    errors:
+                      - field: name
+                        message: '"name" length must be at least 2 characters long'
+                invalidFile:
+                  value:
+                    message: Validation error
+                    errors:
+                      - field: avatar
+                        message: File must be at most 1 MB
+                emptyBody:
+                  value:
+                    message: Nothing to update
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
 
   /api/users/me/saved:
     get:

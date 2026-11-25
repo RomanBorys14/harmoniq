@@ -2,6 +2,7 @@ const Joi = require('joi');
 
 const email = Joi.string().trim().lowercase().email().max(64).required();
 const password = Joi.string().min(8).max(64).required();
+const name = Joi.string().trim().min(2).max(32);
 
 // YYYY-MM-DD that is also a real calendar day (rejects 2026-02-30). One check, so a bad date gets one error.
 const date = Joi.string()
@@ -13,12 +14,15 @@ const date = Joi.string()
   .required();
 
 const registerSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(32).required(),
+  name: name.required(),
   email,
   password,
 });
 
 const loginSchema = Joi.object({ email, password });
+
+// Only the name; email or password in the body is an unknown key → 400. The avatar comes as a multer file.
+const updateUserSchema = Joi.object({ name });
 
 const createArticleSchema = Joi.object({
   title: Joi.string().trim().min(3).max(48).required(),
@@ -47,6 +51,7 @@ const usersQuerySchema = pageQuerySchema.keys({ perPage: perPage(20) });
 module.exports = {
   registerSchema,
   loginSchema,
+  updateUserSchema,
   createArticleSchema,
   updateArticleSchema,
   pageQuerySchema,
