@@ -2,7 +2,10 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const createApp = require('../src/app');
 const { User, Article } = require('../src/models');
+const { uploadImage } = require('../src/cloudinary');
 const useTestDB = require('./helpers/db');
+
+jest.mock('../src/cloudinary');
 
 process.env.JWT_SECRET = 'test-secret';
 useTestDB();
@@ -180,5 +183,85 @@ describe('bookmarks', () => {
 
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ message: 'Not authorized' });
+  });
+});
+
+describe('PATCH /api/users/me', () => {
+  let me;
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/avatar.png');
+    me = await User.create({ name: 'Naomi', email: 'naomi@example.com', password: 'secret123' });
+  });
+
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  // Sends multipart fields (and optionally an avatar); cookie=false sends no cookie.
+  const patchMe = ({ fields = {}, avatar, cookie = true } = {}) => {
+    const req = request(app).patch('/api/users/me');
+    if (cookie) req.set('Cookie', `token=${jwt.sign({ id: me._id }, 'test-secret')}`);
+    Object.entries(fields).forEach(([key, value]) => req.field(key, value));
+    if (avatar) req.attach('avatar', avatar, 'avatar.png');
+    return req;
+  };
+
+  test('updates the name and keeps the avatar', async () => {
+    const res = await patchMe({ fields: { name: '  Naomi K ' } });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ _id: String(me._id), name: 'Naomi K', email: 'naomi@example.com', avatarUrl: null });
+    expect(res.body).not.toHaveProperty('password');
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect((await request(app).get(`/api/users/${me._id}`)).body.name).toBe('Naomi K');
+  });
+
+  test('an avatar alone is uploaded and replaces avatarUrl', async () => {
+    const res = await patchMe({ avatar: png });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ name: 'Naomi', avatarUrl: 'https://res.cloudinary.com/demo/avatar.png' });
+    expect(uploadImage).toHaveBeenCalledWith(png);
+  });
+
+  test('neither name nor avatar → 400', async () => {
+    const res = await patchMe();
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: 'Nothing to update' });
+  });
+
+  test('invalid name → 400 on the name field, nothing uploaded or saved', async () => {
+    const res = await patchMe({ fields: { name: 'N' }, avatar: png });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([{ field: 'name', message: expect.any(String) }]);
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect((await User.findById(me._id)).name).toBe('Naomi');
+  });
+
+  test.each([
+    ['not an image', Buffer.from('plain text'), 'Only JPEG, PNG or WebP images are allowed'],
+    ['larger than 1 MB', Buffer.alloc(1024 * 1024 + 1), 'File must be at most 1 MB'],
+  ])('avatar %s → 400 on the avatar field', async (_, avatar, message) => {
+    const res = await patchMe({ avatar });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([{ field: 'avatar', message }]);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  test('email or password → 400, neither is changed', async () => {
+    const res = await patchMe({ fields: { name: 'Naomi K', email: 'new@example.com', password: 'newsecret123' } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field).sort()).toEqual(['email', 'password']);
+    const login = await request(app).post('/api/auth/login').send({ email: 'naomi@example.com', password: 'secret123' });
+    expect(login.body).toMatchObject({ name: 'Naomi', email: 'naomi@example.com' });
+  });
+
+  test('no cookie → 401, nothing uploaded', async () => {
+    const res = await patchMe({ fields: { name: 'Naomi K' }, avatar: png, cookie: false });
+
+    expect(res.status).toBe(401);
+    expect(uploadImage).not.toHaveBeenCalled();
   });
 });

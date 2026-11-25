@@ -74,7 +74,8 @@ erDiagram
 | Public profile | `GET /api/users/:id`, `GET /api/users/:id/articles` |
 | My profile | `GET /api/users/me`, `GET /api/users/:id/articles`, `GET /api/users/me/saved` |
 | Create article | `POST /api/articles` |
+| UserModal (ім'я, аватар) | `PATCH /api/users/me` |
 
 ## Після MVP
 
-Додаткові задачі ТЗ, які робимо тільки після основних: зміна аватара та імені користувача, пагінація з фільтрами й сортуванням замість LoadMore, підписки на авторів.
+Додаткові задачі ТЗ, які робимо тільки після основних: пагінація з фільтрами й сортуванням замість LoadMore, підписки на авторів.
