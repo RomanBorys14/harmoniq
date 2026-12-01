@@ -5,6 +5,7 @@ const articleSchema = new Schema(
     title: { type: String, required: true, trim: true, minlength: 3, maxlength: 48 },
     text: { type: String, required: true, trim: true, minlength: 100, maxlength: 4000 },
     img: { type: String, required: true },
+    imgPublicId: { type: String, default: null },
     date: {
       type: String,
       required: true,
@@ -14,7 +15,16 @@ const articleSchema = new Schema(
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     bookmarksCount: { type: Number, default: 0, min: 0 },
   },
-  { timestamps: true, versionKey: false },
+  {
+    timestamps: true,
+    versionKey: false,
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.imgPublicId;
+        return ret;
+      },
+    },
+  },
 );
 
 articleSchema.index({ owner: 1, date: -1 });

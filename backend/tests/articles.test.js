@@ -15,7 +15,7 @@ const app = createApp();
 let owner;
 beforeEach(async () => {
   jest.clearAllMocks();
-  uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/new.png');
+  uploadImage.mockResolvedValue({ url: 'https://res.cloudinary.com/demo/new.png', publicId: 'harmoniq/new' });
   owner = await User.create({ name: 'Naomi', email: 'naomi@example.com', password: 'secret123' });
 });
 
