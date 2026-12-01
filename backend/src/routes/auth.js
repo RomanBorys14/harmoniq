@@ -25,8 +25,8 @@ const setTokenCookie = (res, user) => {
 router.post('/register', uploadFile('avatar'), validateBody(registerSchema), async (req, res) => {
   // Checked before the upload so a taken email doesn't leave an orphan image in Cloudinary.
   if (await User.exists({ email: req.body.email })) throw httpError(409, 'Email in use');
-  const avatarUrl = req.file ? await uploadImage(req.file.buffer) : null;
-  const user = await User.create({ ...req.body, avatarUrl }).catch((err) => {
+  const avatar = req.file && (await uploadImage(req.file.buffer));
+  const user = await User.create({ ...req.body, avatarUrl: avatar?.url, avatarPublicId: avatar?.publicId }).catch((err) => {
     throw err.code === 11000 ? httpError(409, 'Email in use') : err; // two signups racing past the check
   });
   setTokenCookie(res, user);

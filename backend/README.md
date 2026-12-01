@@ -15,6 +15,7 @@ erDiagram
         string email "до 64, унікальний"
         string password "bcrypt-хеш, не повертається в API"
         string avatarUrl "Cloudinary URL або null"
+        string avatarPublicId "Cloudinary public_id або null, не повертається в API"
         number articlesCount "за замовчуванням 0"
         ObjectId[] savedArticles "ref Article"
         date createdAt
@@ -25,6 +26,7 @@ erDiagram
         string title "3–48"
         string text "100–4000"
         string img "Cloudinary URL"
+        string imgPublicId "Cloudinary public_id або null, не повертається в API"
         string date "YYYY-MM-DD"
         ObjectId owner "ref User"
         number bookmarksCount "за замовчуванням 0"
@@ -57,7 +59,7 @@ erDiagram
 8. **Стан закладок.** `GET /api/users/me` повертає `savedArticles` — масив id. За ним frontend фарбує кнопку закладки на будь-якій картці без окремих запитів.
 9. **Логаут завжди `204`.** Клієнт розлогінюється незалежно від відповіді, тому сервер просто очищує cookie, навіть якщо сесії вже немає.
 10. **Формат помилок.** `{ message }`, а для `400` ще `errors: [{ field, message }]`, щоб frontend показав помилки біля полів.
-11. **Файли.** Аватар і фото статті — JPEG, PNG або WebP до 1 МБ, зберігаються в Cloudinary. Інше → `400`.
+11. **Файли.** Аватар і фото статті — JPEG, PNG або WebP до 1 МБ, зберігаються в Cloudinary. Інше → `400`. Старе зображення видаляється з Cloudinary після заміни аватара чи фото статті або видалення статті; помилка видалення тільки логується. Записи без `public_id` (seed, старі дані) пропускаються.
 
 ## Які дані бере кожен екран
 

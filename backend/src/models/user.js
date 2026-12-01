@@ -7,6 +7,7 @@ const userSchema = new Schema(
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 64, unique: true },
     password: { type: String, required: true, select: false },
     avatarUrl: { type: String, default: null },
+    avatarPublicId: { type: String, default: null },
     articlesCount: { type: Number, default: 0, min: 0 },
     savedArticles: [{ type: Schema.Types.ObjectId, ref: 'Article' }],
   },
@@ -16,6 +17,7 @@ const userSchema = new Schema(
     toJSON: {
       transform: (doc, ret) => {
         delete ret.password;
+        delete ret.avatarPublicId;
         return ret;
       },
     },

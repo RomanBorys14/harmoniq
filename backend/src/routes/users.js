@@ -5,7 +5,7 @@ const authenticate = require('../middlewares/authenticate');
 const uploadFile = require('../middlewares/upload');
 const { validateBody, validateQuery, validateId } = require('../middlewares/validate');
 const { pageQuerySchema, usersQuerySchema, updateUserSchema } = require('../schemas');
-const { uploadImage } = require('../cloudinary');
+const { uploadImage, deleteImage } = require('../cloudinary');
 const paginate = require('../paginate');
 
 const router = Router();
@@ -27,8 +27,14 @@ router.get('/me', authenticate, (req, res) => res.json(req.user));
 router.patch('/me', authenticate, uploadFile('avatar'), validateBody(updateUserSchema), async (req, res) => {
   if (!req.body.name && !req.file) throw httpError(400, 'Nothing to update');
   req.user.set(req.body);
-  if (req.file) req.user.avatarUrl = await uploadImage(req.file.buffer);
-  res.json(await req.user.save());
+  const oldPublicId = req.user.avatarPublicId;
+  if (req.file) {
+    const { url, publicId } = await uploadImage(req.file.buffer);
+    req.user.set({ avatarUrl: url, avatarPublicId: publicId });
+  }
+  await req.user.save();
+  if (req.file) deleteImage(oldPublicId);
+  res.json(req.user);
 });
 
 router.get('/me/saved', authenticate, validateQuery(pageQuerySchema), async (req, res) => {

@@ -37,7 +37,7 @@ describe('POST /api/auth/register', () => {
     ['JPEG', Buffer.from('ffd8ffe000104a464946', 'hex')],
     ['WebP', Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ', 'latin1')],
   ])('uploads a %s avatar to Cloudinary and stores its URL', async (_, file) => {
-    uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/avatar.png');
+    uploadImage.mockResolvedValue({ url: 'https://res.cloudinary.com/demo/avatar.png', publicId: 'harmoniq/avatar' });
 
     const res = await register().attach('avatar', file, 'avatar');
 

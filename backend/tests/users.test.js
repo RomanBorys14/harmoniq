@@ -190,7 +190,7 @@ describe('PATCH /api/users/me', () => {
   let me;
   beforeEach(async () => {
     jest.clearAllMocks();
-    uploadImage.mockResolvedValue('https://res.cloudinary.com/demo/avatar.png');
+    uploadImage.mockResolvedValue({ url: 'https://res.cloudinary.com/demo/avatar.png', publicId: 'harmoniq/avatar' });
     me = await User.create({ name: 'Naomi', email: 'naomi@example.com', password: 'secret123' });
   });
 
