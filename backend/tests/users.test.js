@@ -76,7 +76,13 @@ describe('GET /api/users/:id', () => {
     const res = await request(app).get(`/api/users/${user._id}`);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ _id: String(user._id), name: 'User 0', avatarUrl: null, articlesCount: 4 });
+    expect(res.body).toEqual({
+      _id: String(user._id),
+      name: 'User 0',
+      avatarUrl: null,
+      articlesCount: 4,
+      subscribersCount: 0,
+    });
   });
 
   test('unknown id → 404, invalid id → 400', async () => {
@@ -178,6 +184,82 @@ describe('bookmarks', () => {
     ['GET', '/api/users/me/saved'],
     ['POST', '/api/users/me/saved/6717a1c2e4b0a1b2c3d4e5f6'],
     ['DELETE', '/api/users/me/saved/6717a1c2e4b0a1b2c3d4e5f6'],
+  ])('%s %s without a cookie → 401', async (method, url) => {
+    const res = await request(app)[method.toLowerCase()](url);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ message: 'Not authorized' });
+  });
+});
+
+describe('subscriptions', () => {
+  let reader;
+  let author;
+  const cookie = () => `token=${jwt.sign({ id: reader._id }, 'test-secret')}`;
+  const subscribe = (id = author._id) => request(app).post(`/api/users/${id}/subscribe`).set('Cookie', cookie());
+  const unsubscribe = (id = author._id) => request(app).delete(`/api/users/${id}/subscribe`).set('Cookie', cookie());
+  const subscribersCount = async () => (await request(app).get(`/api/users/${author._id}`)).body.subscribersCount;
+
+  beforeEach(async () => {
+    [reader, author] = await createUsers([0, 1]);
+  });
+
+  test('subscribing twice keeps one subscription and counts it once', async () => {
+    const first = await subscribe();
+    const second = await subscribe();
+
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({ subscriptions: [String(author._id)] });
+    expect(second.body).toEqual({ subscriptions: [String(author._id)] });
+    expect(await subscribersCount()).toBe(1);
+    expect((await request(app).get('/api/users/me').set('Cookie', cookie())).body.subscriptions).toEqual([
+      String(author._id),
+    ]);
+  });
+
+  test('unsubscribing twice uncounts it once, never below zero', async () => {
+    await subscribe();
+
+    const first = await unsubscribe();
+    const second = await unsubscribe();
+
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({ subscriptions: [] });
+    expect(second.body).toEqual({ subscriptions: [] });
+    expect(await subscribersCount()).toBe(0);
+  });
+
+  test('self → 400, unknown author → 404, invalid id → 400', async () => {
+    const self = await subscribe(reader._id);
+    expect(self.status).toBe(400);
+    expect(self.body).toEqual({ message: 'Cannot subscribe to yourself' });
+    expect((await subscribe('6717a1c2e4b0a1b2c3d4e5f6')).status).toBe(404);
+    expect((await subscribe('123')).body).toEqual({ message: 'Invalid id' });
+    expect((await unsubscribe('123')).status).toBe(400);
+  });
+
+  test('GET /me/subscriptions returns authors with pagination, most articles first', async () => {
+    const big = await User.create({ name: 'Big', email: 'big@example.com', password: 'secret123', articlesCount: 9 });
+    await subscribe();
+    await subscribe(big._id);
+
+    const res = await request(app).get('/api/users/me/subscriptions?perPage=1').set('Cookie', cookie());
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ page: 1, perPage: 1, totalItems: 2, totalPages: 2, hasNextPage: true });
+    expect(res.body.data).toEqual([{ _id: String(big._id), name: 'Big', avatarUrl: null, articlesCount: 9 }]);
+  });
+
+  test('no subscriptions → empty page', async () => {
+    const res = await request(app).get('/api/users/me/subscriptions').set('Cookie', cookie());
+
+    expect(res.body).toEqual({ data: [], page: 1, perPage: 20, totalItems: 0, totalPages: 0, hasNextPage: false });
+  });
+
+  test.each([
+    ['GET', '/api/users/me/subscriptions'],
+    ['POST', '/api/users/6717a1c2e4b0a1b2c3d4e5f6/subscribe'],
+    ['DELETE', '/api/users/6717a1c2e4b0a1b2c3d4e5f6/subscribe'],
   ])('%s %s without a cookie → 401', async (method, url) => {
     const res = await request(app)[method.toLowerCase()](url);
 

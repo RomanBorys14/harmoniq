@@ -302,6 +302,25 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /api/users/me/subscriptions:
+    get:
+      tags: [Users]
+      summary: Автори, на яких підписаний поточний користувач
+      description: Таб підписок у власному профілі. Відсортовані за кількістю статей.
+      operationId: getSubscriptions
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/UsersPerPage'
+      responses:
+        '200':
+          $ref: '#/components/responses/UsersPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /api/users:
     get:
       tags: [Users]
@@ -311,28 +330,10 @@ paths:
       security: []
       parameters:
         - $ref: '#/components/parameters/Page'
-        - name: perPage
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 50
-            default: 20
+        - $ref: '#/components/parameters/UsersPerPage'
       responses:
         '200':
-          description: Сторінка авторів
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Pagination'
-                  - type: object
-                    required: [data]
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/PublicUser'
+          $ref: '#/components/responses/UsersPage'
         '400':
           $ref: '#/components/responses/ValidationError'
         '500':
@@ -352,11 +353,56 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PublicUser'
+                $ref: '#/components/schemas/UserProfile'
         '400':
           $ref: '#/components/responses/InvalidId'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /api/users/{userId}/subscribe:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Users]
+      summary: Підписатися на автора
+      description: Ідемпотентно. Повторна підписка не дублює запис і не збільшує `subscribersCount` автора.
+      operationId: subscribe
+      responses:
+        '200':
+          $ref: '#/components/responses/SubscriptionIds'
+        '400':
+          description: Невалідний `userId` або підписка на себе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    message: Invalid id
+                self:
+                  value:
+                    message: Cannot subscribe to yourself
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [Users]
+      summary: Відписатися від автора
+      description: Ідемпотентно. Відписка без підписки не змінює `subscribersCount`.
+      operationId: unsubscribe
+      responses:
+        '200':
+          $ref: '#/components/responses/SubscriptionIds'
+        '400':
+          $ref: '#/components/responses/InvalidId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -635,6 +681,14 @@ components:
         minimum: 1
         maximum: 50
         default: 12
+    UsersPerPage:
+      name: perPage
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
     UserId:
       name: userId
       in: path
@@ -701,17 +755,32 @@ components:
           type: integer
           minimum: 0
 
-    CurrentUser:
+    UserProfile:
       allOf:
         - $ref: '#/components/schemas/PublicUser'
         - type: object
-          required: [email, savedArticles]
+          required: [subscribersCount]
+          properties:
+            subscribersCount:
+              type: integer
+              minimum: 0
+
+    CurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/UserProfile'
+        - type: object
+          required: [email, savedArticles, subscriptions]
           properties:
             email:
               $ref: '#/components/schemas/Email'
             savedArticles:
               type: array
               description: Id збережених статей — за ними frontend показує стан кнопки закладки на будь-якій картці.
+              items:
+                $ref: '#/components/schemas/ObjectId'
+            subscriptions:
+              type: array
+              description: Id авторів, на яких підписаний користувач — за ними frontend показує стан кнопки Subscribe.
               items:
                 $ref: '#/components/schemas/ObjectId'
 
@@ -821,6 +890,32 @@ components:
             required: [savedArticles]
             properties:
               savedArticles:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ObjectId'
+    UsersPage:
+      description: Сторінка авторів
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Pagination'
+              - type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicUser'
+    SubscriptionIds:
+      description: Оновлений список id авторів, на яких підписаний користувач
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [subscriptions]
+            properties:
+              subscriptions:
                 type: array
                 items:
                   $ref: '#/components/schemas/ObjectId'

@@ -8,6 +8,7 @@ REST API для Harmoniq. Контракт усіх endpoint'ів — [`openapi.
 erDiagram
     USER ||--o{ ARTICLE : "owner"
     USER }o--o{ ARTICLE : "savedArticles"
+    USER }o--o{ USER : "subscriptions"
 
     USER {
         ObjectId _id
@@ -18,6 +19,8 @@ erDiagram
         string avatarPublicId "Cloudinary public_id або null, не повертається в API"
         number articlesCount "за замовчуванням 0"
         ObjectId[] savedArticles "ref Article"
+        ObjectId[] subscriptions "ref User, автори"
+        number subscribersCount "за замовчуванням 0"
         date createdAt
         date updatedAt
     }
@@ -43,7 +46,7 @@ erDiagram
 | `articles` | `bookmarksCount: -1, date: -1` | фільтр «Popular» |
 | `articles` | `date: -1` | фільтр «All» |
 
-`articlesCount` і `bookmarksCount` — лічильники, які оновлюються через `$inc` при створенні/видаленні статті та додаванні/видаленні закладки. Так сортування не потребує агрегацій.
+`articlesCount`, `bookmarksCount` і `subscribersCount` — лічильники, які оновлюються через `$inc` при створенні/видаленні статті, додаванні/видаленні закладки та підписці/відписці. Так сортування не потребує агрегацій.
 
 ## Прийняті рішення
 
@@ -60,6 +63,7 @@ erDiagram
 9. **Логаут завжди `204`.** Клієнт розлогінюється незалежно від відповіді, тому сервер просто очищує cookie, навіть якщо сесії вже немає.
 10. **Формат помилок.** `{ message }`, а для `400` ще `errors: [{ field, message }]`, щоб frontend показав помилки біля полів.
 11. **Файли.** Аватар і фото статті — JPEG, PNG або WebP до 1 МБ, зберігаються в Cloudinary. Інше → `400`. Старе зображення видаляється з Cloudinary після заміни аватара чи фото статті або видалення статті; помилка видалення тільки логується. Записи без `public_id` (seed, старі дані) пропускаються.
+12. **Підписки.** Як закладки: `GET /api/users/me` повертає `subscriptions` — масив id авторів, `GET /api/users/:id` — `subscribersCount`. `POST` / `DELETE /api/users/:id/subscribe` ідемпотентні: лічильник змінюється, тільки якщо змінився список, і не стає від'ємним. Підписка на себе → `400`. `GET /api/users/me/subscriptions` — автори з пагінацією (20 на сторінку), за кількістю статей.
 
 ## Які дані бере кожен екран
 
@@ -73,11 +77,11 @@ erDiagram
 | Article | `GET /api/articles/:id`, `GET /api/articles/:id/recommendations` |
 | Кнопка закладки | `POST` / `DELETE /api/users/me/saved/:articleId` |
 | Creators | `GET /api/users?page=` |
-| Public profile | `GET /api/users/:id`, `GET /api/users/:id/articles` |
-| My profile | `GET /api/users/me`, `GET /api/users/:id/articles`, `GET /api/users/me/saved` |
+| Public profile | `GET /api/users/:id`, `GET /api/users/:id/articles`, `POST` / `DELETE /api/users/:id/subscribe` |
+| My profile | `GET /api/users/me`, `GET /api/users/:id/articles`, `GET /api/users/me/saved`, `GET /api/users/me/subscriptions` |
 | Create article | `POST /api/articles` |
 | UserModal (ім'я, аватар) | `PATCH /api/users/me` |
 
 ## Після MVP
 
-Додаткові задачі ТЗ, які робимо тільки після основних: пагінація з фільтрами й сортуванням замість LoadMore, підписки на авторів.
+Додаткові задачі ТЗ, які робимо тільки після основних: пагінація з фільтрами й сортуванням замість LoadMore.

@@ -22,6 +22,8 @@ describe('User', () => {
       avatarUrl: null,
       articlesCount: 0,
       savedArticles: [],
+      subscriptions: [],
+      subscribersCount: 0,
     });
   });
 

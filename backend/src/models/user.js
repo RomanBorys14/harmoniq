@@ -10,6 +10,8 @@ const userSchema = new Schema(
     avatarPublicId: { type: String, default: null },
     articlesCount: { type: Number, default: 0, min: 0 },
     savedArticles: [{ type: Schema.Types.ObjectId, ref: 'Article' }],
+    subscriptions: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    subscribersCount: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: true,
