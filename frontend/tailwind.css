@@ -35,6 +35,12 @@
 
     --ring: 154 24% 46%;
     --radius: 1rem;
+
+    --layout-bg: #f7fffb;
+    --layout-surface: #d1e0d8;
+    --layout-button: #649179;
+    --layout-forest: #374f42;
+    --layout-text: #070721;
   }
 
   * {
@@ -66,8 +72,28 @@
 
 @layer components {
   .app-container {
-    width: min(100% - 32px, 1240px);
+    width: 100%;
+    max-width: 1440px;
     margin-inline: auto;
+    padding-inline: clamp(12px, 4.3vw, 16px);
+  }
+
+  @media (min-width: 375px) {
+    .app-container {
+      padding-inline: 16px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .app-container {
+      padding-inline: clamp(32px, calc(-54.8571px + 11.3095vw), 108px);
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .app-container {
+      padding-inline: 108px;
+    }
   }
 
   .section-space {

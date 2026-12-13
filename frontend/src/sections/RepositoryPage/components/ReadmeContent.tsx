@@ -74,7 +74,7 @@ export const ReadmeContent = () => {
         <div className="box-border caret-transparent min-h-[auto] min-w-[auto] outline-[3px] break-words">
           <div
             aria-label="Copy code to clipboard"
-            value="mvn clean package"
+            data-value="mvn clean package"
             role="button"
             className="relative text-blue-600 text-sm font-medium items-center box-border caret-transparent flex h-7 justify-center leading-5 outline-[3px] break-words text-nowrap align-middle w-7 m-2 rounded-md hover:bg-gray-100 hover:border-gray-300"
           >

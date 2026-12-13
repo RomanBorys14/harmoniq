@@ -5,11 +5,13 @@ import {
   RouterProvider,
   createBrowserRouter,
 } from "react-router-dom";
+import { ErrorToast } from "@/components/ErrorToast";
+import { LoaderOverlay } from "@/components/ui/LoaderOverlay";
 import { AppLayout } from "./layout/AppLayout";
-
-const HomePage = lazy(() =>
-  import("./pages/HomePage").then((module) => ({ default: module.HomePage })),
-);
+import { HomePage } from "./pages/HomePage";
+import { AsyncUiProvider, useAsyncUi } from "@/state/async-ui";
+import { AuthProvider, useAuth } from "@/state/auth";
+import { RegistrationFlowProvider } from "@/state/registration-flow";
 const ArticlesPage = lazy(() =>
   import("./pages/ArticlesPage").then((module) => ({
     default: module.ArticlesPage,
@@ -23,6 +25,11 @@ const CreatorsPage = lazy(() =>
 const MyProfilePage = lazy(() =>
   import("./pages/MyProfilePage").then((module) => ({
     default: module.MyProfilePage,
+  })),
+);
+const AuthorProfilePage = lazy(() =>
+  import("./pages/AuthorProfilePage").then((module) => ({
+    default: module.AuthorProfilePage,
   })),
 );
 const LoginPage = lazy(() =>
@@ -49,16 +56,35 @@ const ArticleDetailsPage = lazy(() =>
   })),
 );
 
-const isAuthenticated = () => Boolean(localStorage.getItem("harmoniq_token"));
-
-const Loader = () => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(248,251,248,0.78)]">
-    <div className="h-12 w-12 animate-spin rounded-full border-4 border-[hsl(var(--border))] border-t-transparent" />
-  </div>
-);
-
 const PrivateRoute = () => {
-  if (!isAuthenticated()) {
+  const { status, isAuthenticated, retry } = useAuth();
+
+  if (status === "checking") {
+    return <LoaderOverlay />;
+  }
+
+  if (status === "error") {
+    return (
+      <div className="app-container section-space">
+        <div className="card-surface mx-auto max-w-xl p-5 text-center min-[768px]:p-8">
+          <p className="text-base font-semibold">
+            Session check failed. Please retry.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void retry();
+            }}
+            className="mt-4 inline-flex h-11 items-center justify-center rounded-full border border-[hsl(var(--border))] px-6 text-sm font-bold"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
@@ -66,11 +92,25 @@ const PrivateRoute = () => {
 };
 
 const PublicOnlyRoute = () => {
-  if (isAuthenticated()) {
+  const { status, isAuthenticated } = useAuth();
+
+  if (status === "checking") {
+    return <Outlet />;
+  }
+
+  if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 
   return <Outlet />;
+};
+
+const RegistrationFlowRoute = () => {
+  return (
+    <RegistrationFlowProvider>
+      <Outlet />
+    </RegistrationFlowProvider>
+  );
 };
 
 const router = createBrowserRouter([
@@ -82,6 +122,7 @@ const router = createBrowserRouter([
       { path: "articles", element: <ArticlesPage /> },
       { path: "articles/:articleId", element: <ArticleDetailsPage /> },
       { path: "creators", element: <CreatorsPage /> },
+      { path: "authors/:id", element: <AuthorProfilePage /> },
       {
         element: <PrivateRoute />,
         children: [
@@ -89,23 +130,61 @@ const router = createBrowserRouter([
           { path: "create", element: <CreateArticlePage /> },
         ],
       },
-    ],
-  },
-  {
-    element: <PublicOnlyRoute />,
-    children: [
-      { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
-      { path: "/photo", element: <UploadPhotoPage /> },
+      {
+        element: <PublicOnlyRoute />,
+        children: [
+          { path: "login", element: <LoginPage /> },
+          {
+            element: <RegistrationFlowRoute />,
+            children: [
+              { path: "register", element: <RegisterPage /> },
+              { path: "photo", element: <UploadPhotoPage /> },
+            ],
+          },
+        ],
+      },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
+const AppShell = () => {
+  const { pendingCount, toasts, dismissToast } = useAsyncUi();
+  const { status, errorMessage, retry } = useAuth();
+
+  return (
+    <>
+      {status === "error" && errorMessage ? (
+        <div className="fixed inset-x-0 top-0 z-[10000] flex justify-center px-3 py-3 min-[768px]:px-8">
+          <div className="pointer-events-auto flex w-full max-w-[974px] items-center gap-3 rounded-xl border border-amber-500/40 bg-[rgb(255,248,197)] px-4 py-3 text-sm">
+            <span className="flex-1 font-semibold">{errorMessage}</span>
+            <button
+              type="button"
+              onClick={() => {
+                void retry();
+              }}
+              className="inline-flex h-9 items-center justify-center rounded-full border border-[hsl(var(--border))] bg-white px-4 text-xs font-bold"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <Suspense fallback={<LoaderOverlay />}>
+        <RouterProvider router={router} />
+      </Suspense>
+      <LoaderOverlay open={pendingCount > 0} />
+      <ErrorToast toasts={toasts} onClose={dismissToast} />
+    </>
+  );
+};
+
 export const App = () => {
   return (
-    <Suspense fallback={<Loader />}>
-      <RouterProvider router={router} />
-    </Suspense>
+    <AsyncUiProvider>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </AsyncUiProvider>
   );
 };
