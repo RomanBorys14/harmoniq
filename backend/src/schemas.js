@@ -72,6 +72,7 @@ const articlesQuerySchema = pageQuerySchema.keys({
 const usersQuerySchema = pageQuerySchema.keys({ perPage: perPage(20) });
 
 module.exports = {
+  sanitizeOptions,
   registerSchema,
   loginSchema,
   updateUserSchema,
