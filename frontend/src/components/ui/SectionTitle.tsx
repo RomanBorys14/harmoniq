@@ -1,7 +1,9 @@
+import { type ReactNode } from "react";
+
 type SectionTitleProps = {
   title: string;
   subtitle?: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
 };
 
 export const SectionTitle = ({
