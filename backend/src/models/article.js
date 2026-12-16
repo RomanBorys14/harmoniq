@@ -3,7 +3,8 @@ const { Schema, model } = require('mongoose');
 const articleSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, minlength: 3, maxlength: 48 },
-    text: { type: String, required: true, trim: true, minlength: 100, maxlength: 4000 },
+    // Sanitized HTML; the 100–4000 visible-text limits are checked in schemas.js.
+    text: { type: String, required: true, trim: true, minlength: 100, maxlength: 20000 },
     img: { type: String, required: true },
     imgPublicId: { type: String, default: null },
     date: {

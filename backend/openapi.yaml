@@ -729,9 +729,14 @@ components:
       example: 9 tested tips to improve your wellbeing
     ArticleText:
       type: string
-      minLength: 100
-      maxLength: 4000
-      description: Переноси рядків — символ `\n`; frontend замінює їх на `<br/>`.
+      maxLength: 20000
+      description: |
+        HTML (rich text) або простий текст. Сервер очищує його через `sanitize-html` при створенні й редагуванні
+        і зберігає очищений HTML. Дозволені теги: `p, br, strong, em, u, h2, h3, ul, ol, li, a, blockquote`;
+        атрибути, `<script>` та інші теги вирізаються, у `a` лишається тільки `href` з `http(s)://`.
+        Видимий текст (без тегів) — 100–4000 символів, сирий HTML — до 20 000.
+        Старі статті з простим текстом: переноси рядків — символ `\n`.
+      example: '<h2>Ранок</h2><p>Почніть день із <strong>тиші</strong>…</p>'
     Date:
       type: string
       format: date

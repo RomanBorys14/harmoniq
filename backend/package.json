@@ -6,7 +6,8 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
-    "seed": "node --env-file-if-exists=.env src/seed.js"
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "sanitize-articles": "node --env-file-if-exists=.env src/sanitizeArticles.js"
   },
   "type": "commonjs",
   "dependencies": {
@@ -20,6 +21,7 @@
     "mongoose": "^9.11.4",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
+    "sanitize-html": "^2.18.2",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {

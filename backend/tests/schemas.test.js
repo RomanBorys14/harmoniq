@@ -48,12 +48,18 @@ describe('createArticleSchema', () => {
     ['title', 't'.repeat(49)],
     ['text', 'a'.repeat(99)],
     ['text', 'a'.repeat(4001)],
+    ['text', `<p>${'a'.repeat(4001)}</p>`],
+    ['text', `${' <br>'.repeat(4000)}${'a'.repeat(100)}`], // visible 100, raw over 20 000
     ['date', '26.10.2026'],
     ['date', '2026-02-30'],
     ['date', '+010000-01'],
     ['date', '2026-13-45'],
   ])('rejects invalid %s %#', (field, value) => {
     expect(errorFields(createArticleSchema, { ...article, [field]: value })).toEqual([field]);
+  });
+
+  test('counts an HTML entity as one visible character', () => {
+    expect(errorFields(createArticleSchema, { ...article, text: '&amp;'.repeat(100) })).toEqual([]);
   });
 
   test('requires title, text, date and img', () => {
