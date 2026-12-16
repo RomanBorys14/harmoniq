@@ -303,6 +303,40 @@ describe('POST /api/articles', () => {
     expect(res.body.errors).toEqual([{ field: 'img', message: 'File must be at most 1 MB' }]);
   });
 
+  test('text is stored as sanitized HTML: allowed tags stay, scripts, on* and non-http links go', async () => {
+    const body = 'b'.repeat(100);
+    const text =
+      `<h2 onclick="x()">Title</h2><p style="color:red">${body} <strong>bold</strong> <img src=x onerror=alert(1)></p>` +
+      '<script>alert(1)</script><a href="&#106;avascript:alert(1)">bad</a> <a href="/relative">rel</a> ' +
+      '<a href="https://example.com" target="_blank">ok</a><div><u>under</u></div>';
+    const res = await send('post', '/api/articles', { fields: { ...validArticle, text }, img: png });
+
+    expect(res.status).toBe(201);
+    expect(res.body.text).toBe(
+      `<h2>Title</h2><p>${body} <strong>bold</strong> </p><a>bad</a> <a>rel</a> ` +
+        '<a href="https://example.com">ok</a><u>under</u>',
+    );
+  });
+
+  test('length limits count visible text, not markup', async () => {
+    const tags = '<p><strong><em></em></strong></p>'.repeat(30);
+    const post = (text) => send('post', '/api/articles', { fields: { ...validArticle, text }, img: png });
+    const short = await post(`${tags}${'a'.repeat(99)}`);
+    const long = await post(`<p>${'a'.repeat(3990)}</p>${tags}`);
+
+    expect(short.status).toBe(400);
+    expect(short.body.errors.map((e) => e.field)).toEqual(['text']);
+    expect(long.status).toBe(201);
+  });
+
+  test('HTML that grows past 20 000 characters when escaped → 400, not 500', async () => {
+    const text = `${'&'.repeat(3999)}<strong>x</strong>`; // each & is stored as &amp;
+    const res = await send('post', '/api/articles', { fields: { ...validArticle, text }, img: png });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field)).toEqual(['text']);
+  });
+
   test('invalid fields → 400 with an error per field, nothing uploaded or created', async () => {
     const fields = { title: 'ab', text: 'short', date: '28.10.2026' };
     const res = await send('post', '/api/articles', { fields, img: png });
@@ -330,6 +364,14 @@ describe('PATCH /api/articles/:id', () => {
     expect(res.body.owner).toEqual({ _id: String(owner._id), name: 'Naomi', avatarUrl: null });
     expect(uploadImage).not.toHaveBeenCalled();
     expect((await request(app).get(`/api/articles/${article._id}`)).body.title).toBe('Renamed');
+  });
+
+  test('edited text is sanitized too', async () => {
+    const text = `<p onmouseover="x()">${'c'.repeat(100)}</p><script>alert(1)</script>`;
+    const res = await send('patch', `/api/articles/${article._id}`, { fields: { text } });
+
+    expect(res.status).toBe(200);
+    expect(res.body.text).toBe(`<p>${'c'.repeat(100)}</p>`);
   });
 
   test('a new image alone replaces the old one', async () => {

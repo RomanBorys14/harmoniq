@@ -27,7 +27,7 @@ erDiagram
     ARTICLE {
         ObjectId _id
         string title "3–48"
-        string text "100–4000"
+        string text "очищений HTML, видимий текст 100–4000"
         string img "Cloudinary URL"
         string imgPublicId "Cloudinary public_id або null, не повертається в API"
         string date "YYYY-MM-DD"
@@ -64,6 +64,7 @@ erDiagram
 10. **Формат помилок.** `{ message }`, а для `400` ще `errors: [{ field, message }]`, щоб frontend показав помилки біля полів.
 11. **Файли.** Аватар і фото статті — JPEG, PNG або WebP до 1 МБ, зберігаються в Cloudinary. Інше → `400`. Старе зображення видаляється з Cloudinary після заміни аватара чи фото статті або видалення статті; помилка видалення тільки логується. Записи без `public_id` (seed, старі дані) пропускаються.
 12. **Підписки.** Як закладки: `GET /api/users/me` повертає `subscriptions` — масив id авторів, `GET /api/users/:id` — `subscribersCount`. `POST` / `DELETE /api/users/:id/subscribe` ідемпотентні: лічильник змінюється, тільки якщо змінився список, і не стає від'ємним. Підписка на себе → `400`. `GET /api/users/me/subscriptions` — автори з пагінацією (20 на сторінку), за кількістю статей.
+13. **Rich text у статтях.** `text` — HTML з редактора (frontend підтвердив, що редактор віддає HTML). При створенні й редагуванні сервер очищує його через `sanitize-html`: лишаються тільки `p, br, strong, em, u, h2, h3, ul, ol, li, a, blockquote`, усі атрибути, крім `href` у `a`, вирізаються, а `href` лишається тільки з `http(s)://` (`javascript:` і відносні посилання — ні). `<script>` вирізається разом із вмістом. Ліміт 100–4000 рахується по видимому тексту, сирий HTML — до 20 000 символів. Старі статті з простим текстом лишаються валідними; frontend може рендерити їх як HTML, але переноси `\n` тоді треба замінити на `<br/>`.
 
 ## Які дані бере кожен екран
 
